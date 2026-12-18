@@ -33,11 +33,17 @@ export default async function handler(req, res) {
         sendJson(res, 200, { people: people.map(p => ({ ...p, handle: p.username.startsWith('@') ? p.username : '@' + p.username, avatarUrl: p.avatarUrl || '', following: Boolean(p.following), requestPending: Boolean(p.requestPending) })) })
         return
       }
-      const [rows, incoming, outgoing] = await Promise.all([
+      const [rows, followers, incoming, outgoing] = await Promise.all([
         sql`
           SELECT target.username
           FROM user_follows f JOIN app_users target ON target.id = f.followed_id
           WHERE f.follower_id = ${user.id}
+          ORDER BY f.created_at DESC
+        `,
+        sql`
+          SELECT source.username
+          FROM user_follows f JOIN app_users source ON source.id = f.follower_id
+          WHERE f.followed_id = ${user.id}
           ORDER BY f.created_at DESC
         `,
         sql`
@@ -59,6 +65,9 @@ export default async function handler(req, res) {
       ])
       sendJson(res, 200, {
         following: rows.map(row => row.username.startsWith('@') ? row.username : '@' + row.username),
+        followers: followers.map(row => row.username.startsWith('@') ? row.username : '@' + row.username),
+        followingCount: rows.length,
+        followerCount: followers.length,
         incomingRequests: incoming.map(row => ({ ...row, handle: row.username.startsWith('@') ? row.username : '@' + row.username, avatarUrl: row.avatarUrl || '' })),
         outgoingRequests: outgoing.map(row => ({ id: row.id, handle: row.username.startsWith('@') ? row.username : '@' + row.username })),
       })

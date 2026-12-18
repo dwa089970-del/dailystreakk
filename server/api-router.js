@@ -16,6 +16,8 @@ import follows from './routes/follows.js'
 import achievements from './routes/achievements.js'
 import leaderboard from './routes/leaderboard.js'
 import profile from './routes/profile.js'
+import publicProfile from './routes/public-profile.js'
+import profileData from './routes/profile-data.js'
 import progress from './routes/progress.js'
 import sessions from './routes/sessions.js'
 import sessionById from './routes/sessions/[id].js'
@@ -39,6 +41,7 @@ const routeHandlers = new Map([
   ['achievements', achievements],
   ['leaderboard', leaderboard],
   ['profile', profile],
+  ['profile-data', profileData],
   ['progress', progress],
   ['sessions', sessions],
 ])
@@ -50,7 +53,8 @@ export function resolveApiRoute(pathname) {
 
   const challengeMatch = /^challenges\/([^/]+)$/.exec(path)
   const sessionMatch = /^sessions\/([^/]+)$/.exec(path)
-  const match = challengeMatch || sessionMatch
+  const profileMatch = /^profile\/([^/]+)$/.exec(path)
+  const match = challengeMatch || sessionMatch || profileMatch
   if (!match) return null
 
   let id
@@ -59,6 +63,7 @@ export function resolveApiRoute(pathname) {
   } catch {
     return null
   }
+  if (profileMatch) return { handler: publicProfile, params: { username: id } }
   return { handler: challengeMatch ? challengeById : sessionById, params: { id } }
 }
 

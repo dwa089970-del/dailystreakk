@@ -1,6 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { dispatchApiRequest, resolveApiRoute } from './api-router.js'
+
+function countVercelFunctions(directory) {
+  return readdirSync(directory, { withFileTypes: true }).reduce((count, entry) => {
+    const path = `${directory}/${entry.name}`
+    if (entry.isDirectory()) return count + countVercelFunctions(path)
+    return count + (/\.(?:js|mjs|cjs|ts|mts|cts)$/.test(entry.name) ? 1 : 0)
+  }, 0)
+}
+
+test('Vercel API entrypoints stay within the 12-function plan limit', () => {
+  const apiDirectory = fileURLToPath(new URL('../api/', import.meta.url))
+  assert.ok(countVercelFunctions(apiDirectory) <= 12)
+})
 
 const routePaths = [
   '/api/auth/login',
@@ -15,10 +30,13 @@ const routePaths = [
   '/api/community/actions',
   '/api/health',
   '/api/groups',
+  '/api/groups/room',
   '/api/follows',
   '/api/achievements',
   '/api/leaderboard',
   '/api/profile',
+  '/api/profile-data',
+  '/api/profile/study_friend',
   '/api/progress',
   '/api/sessions',
   '/api/sessions/c5187ee2-4e51-46d4-8cda-1f781e562001',
@@ -36,6 +54,7 @@ test('session item route passes the decoded session id to the existing handler',
   assert.equal(route.params.id, 'session-id')
   assert.equal(resolveApiRoute('/api/sessions/id/extra'), null)
   assert.equal(resolveApiRoute('/api/challenges/challenge-123')?.params.id, 'challenge-123')
+  assert.equal(resolveApiRoute('/api/profile/study_friend')?.params.username, 'study_friend')
   assert.equal(resolveApiRoute('/api/unknown'), null)
   assert.equal(resolveApiRoute('/apiary/health'), null)
 })

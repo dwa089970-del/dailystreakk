@@ -9,11 +9,13 @@ import {
 } from 'lucide-react'
 import { usePersistedState } from './hooks/usePersistedState'
 import { apiRequest } from './lib/api'
+import { spotifyEmbedUrl } from './lib/spotify'
 import {
   formatCountdown, getDateKey, getRemainingMs,
 } from './lib/session'
 import Dialog from './components/Dialog'
 import StudyRoom from './components/StudyRoom'
+import PublicProfile from './pages/PublicProfile'
 import { motionDuration, reducedMotion, standardTransition } from './lib/motion'
 import NotFound from './pages/NotFound'
 import {
@@ -29,6 +31,12 @@ const navigation = [
 ]
 
 const transition = standardTransition
+function profileHandleFromPath() {
+  const match = /^\/profile\/([^/]+)\/?$/.exec(window.location.pathname)
+  if (!match) return ''
+  try { return decodeURIComponent(match[1]).replace(/^@/, '') } catch { return '' }
+}
+
 const emptyProfile = {
   name: '',
   username: '',
@@ -80,11 +88,37 @@ function SectionTitle({ eyebrow, title, action, onAction }) {
 }
 
 function FocusTimer({ session, remainingMs, onGiveUp, onPauseResume, busy = false }) {
+  const [spotifyUrl, setSpotifyUrl] = usePersistedState('dailystreak-spotify-url', '')
+  const [spotifyInput, setSpotifyInput] = useState(spotifyUrl)
+  const [musicOpen, setMusicOpen] = useState(false)
+  const [spotifyError, setSpotifyError] = useState('')
+  const embedUrl = spotifyEmbedUrl(spotifyUrl)
+  const saveSpotify = (event) => {
+    event.preventDefault()
+    const parsedUrl = spotifyEmbedUrl(spotifyInput.trim())
+    if (!parsedUrl) {
+      setSpotifyError('Paste a valid Spotify track or playlist link.')
+      return
+    }
+    setSpotifyUrl(spotifyInput.trim())
+    setSpotifyError('')
+    setMusicOpen(true)
+  }
   const durationMs = Math.max(1, Number(session.durationSeconds || 0) * 1000 || session.endsAt - session.startedAt)
   const progress = Math.max(0, Math.min(1, remainingMs / durationMs))
   const radius = 104
   const circumference = 2 * Math.PI * radius
-  return <div className="focus-timer-view"><div className="focus-timer-ring" role="timer" aria-label={`${formatCountdown(remainingMs)} remaining`}><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r={radius} className="focus-ring-track" /><motion.circle cx="120" cy="120" r={radius} className="focus-ring-progress" strokeDasharray={circumference} initial={false} animate={{ strokeDashoffset: circumference * (1 - progress) }} transition={{ duration: reducedMotion ? 0 : 1.05, ease: 'linear' }} /></svg><div className="focus-timer-readout"><strong>{formatCountdown(remainingMs)}</strong><span>{remainingMs <= 0 ? 'SAVING SESSION' : 'TIME LEFT'}</span></div></div><span className="focus-timer-label">FOCUS SESSION</span><h2 className="font-display">{session.challengeTitle || 'Stay in your zone'}</h2><p>{session.status === 'paused' ? 'Your focus is on hold. Resume when you are ready.' : 'One thing at a time. You’ve got this.'}</p><div className="focus-timer-actions"><button className="button-lime focus-pause-resume" type="button" onClick={() => onPauseResume(session)} disabled={busy}>{busy ? 'Saving…' : session.status === 'paused' ? 'Resume focus' : 'Pause timer'}</button><button className="button-outline focus-give-up" onClick={() => onGiveUp(session)}>Give up</button></div></div>
+  return <div className="focus-timer-view"><div className="focus-timer-ring" role="timer" aria-label={`${formatCountdown(remainingMs)} remaining`}><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r={radius} className="focus-ring-track" /><motion.circle cx="120" cy="120" r={radius} className="focus-ring-progress" strokeDasharray={circumference} initial={false} animate={{ strokeDashoffset: circumference * (1 - progress) }} transition={{ duration: reducedMotion ? 0 : 1.05, ease: 'linear' }} /></svg><div className="focus-timer-readout"><strong>{formatCountdown(remainingMs)}</strong><span>{remainingMs <= 0 ? 'SAVING SESSION' : 'TIME LEFT'}</span></div></div><span className="focus-timer-label">FOCUS SESSION</span><h2 className="font-display">{session.challengeTitle || 'Stay in your zone'}</h2><p>{session.status === 'paused' ? 'Your focus is on hold. Resume when you are ready.' : 'One thing at a time. You’ve got this.'}</p><div className="focus-timer-actions"><button className="button-lime focus-pause-resume" type="button" onClick={() => onPauseResume(session)} disabled={busy}>{busy ? 'Saving…' : session.status === 'paused' ? 'Resume focus' : 'Pause timer'}</button><button className="button-outline focus-give-up" onClick={() => onGiveUp(session)}>Give up</button></div>
+    <section className="focus-music" aria-label="Optional study music">
+      <div className="focus-music-heading"><div><span className="eyebrow">OPTIONAL STUDY MUSIC</span><strong>Listen while you focus</strong></div>{embedUrl && <button type="button" className="text-button" onClick={() => setMusicOpen((open) => !open)}>{musicOpen ? 'Hide player' : 'Show player'}</button>}</div>
+      {!embedUrl || musicOpen
+        ? <form onSubmit={saveSpotify}><label htmlFor="spotify-link">Spotify track or playlist URL</label><div><input id="spotify-link" value={spotifyInput} onChange={(event) => { setSpotifyInput(event.target.value); setSpotifyError('') }} placeholder="https://open.spotify.com/playlist/…" /><button type="submit">{embedUrl ? 'Change' : 'Add music'}</button></div>{spotifyError && <p role="alert">{spotifyError}</p>}</form>
+        : null}
+      {embedUrl && musicOpen && <iframe title="Spotify study music player" src={embedUrl} style={{ height: embedUrl.includes('/playlist/') ? 352 : 152 }} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" />}
+      {embedUrl && musicOpen && <span className="focus-music-saved">Playback can depend on Spotify account, region, and browser settings. <a href={spotifyUrl} target="_blank" rel="noreferrer">Open in Spotify</a></span>}
+      {embedUrl && !musicOpen && <span className="focus-music-saved">Spotify player hidden. Your saved link is ready when you are.</span>}
+    </section>
+  </div>
 }
 
 function SessionCountdown({ session, remainingMs, onGiveUp, compact = false }) {
@@ -294,7 +328,9 @@ export default function App() {
   const [authError, setAuthError] = useState('')
   const [authSubmitting, setAuthSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
-  const [view, setView] = useState(() => window.location.pathname === '/' ? 'dashboard' : 'not-found')
+  const [publicProfileHandle, setPublicProfileHandle] = useState(profileHandleFromPath)
+  const [view, setView] = useState(() => profileHandleFromPath() ? 'public-profile' : window.location.pathname === '/' ? 'dashboard' : 'not-found')
+  const [profileSocial, setProfileSocial] = useState({ followers: [], followerCount: 0, followingCount: 0 })
   const [toast, setToast] = useState('')
   const [dialog, setDialog] = useState('')
   const [activeChallenge, setActiveChallenge] = useState(null)
@@ -331,6 +367,15 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171a16' : '#ffffff')
   }, [theme])
+  useEffect(() => {
+    const syncLocation = () => {
+      const handle = profileHandleFromPath()
+      setPublicProfileHandle(handle)
+      setView(handle ? 'public-profile' : window.location.pathname === '/' ? 'dashboard' : 'not-found')
+    }
+    window.addEventListener('popstate', syncLocation)
+    return () => window.removeEventListener('popstate', syncLocation)
+  }, [])
   const toggleTheme = () => setTheme((current) => current === 'dark' ? 'light' : 'dark')
 
   const notify = (message) => setToast(message)
@@ -406,6 +451,11 @@ export default function App() {
   const refreshFollowing = async () => {
     const data = await apiRequest('/api/follows')
     setFollowing(data.following || [])
+    setProfileSocial({
+      followers: data.followers || [],
+      followerCount: Number(data.followerCount || 0),
+      followingCount: Number(data.followingCount || 0),
+    })
     setIncomingFollowRequests(data.incomingRequests || [])
     setOutgoingFollowRequests(data.outgoingRequests || [])
     return data.following || []
@@ -826,7 +876,7 @@ export default function App() {
   }, [signedIn, view, feedMode])
 
   useEffect(() => {
-    if (!signedIn || !['community', 'groups'].includes(view)) return undefined
+    if (!signedIn || !['community', 'groups', 'profile'].includes(view)) return undefined
     let active = true
     const loadSocialState = view === 'groups' ? refreshGroups : refreshFollowing
     loadSocialState().catch((error) => {
@@ -1151,7 +1201,7 @@ export default function App() {
     closeDialog()
     notify('Profile updated.')
   }
-  const pageTitle = view === 'study-room' ? (selectedStudyGroup?.name || 'Study room') : navigation.find((item) => item.id === view)?.label || (view === 'profile' ? 'Your profile' : 'Not found')
+  const pageTitle = view === 'study-room' ? (selectedStudyGroup?.name || 'Study room') : view === 'public-profile' ? 'Study profile' : navigation.find((item) => item.id === view)?.label || (view === 'profile' ? 'Your profile' : 'Not found')
   const sessionRemainingMs = activeSession ? (activeSession.status === 'paused' ? Math.max(0, Number(activeSession.remainingSeconds) || 0) * 1000 : getRemainingMs(activeSession, clockNow)) : 0
   const openedChallenge = activeChallenge ? challenges.find((item) => item.id === activeChallenge.id) || activeChallenge : null
 
@@ -1309,10 +1359,10 @@ export default function App() {
     }
     return <>
       <div className="page-intro-row"><div><span className="eyebrow">LITTLE WINS, SHARED</span><h1 className="font-display">Community</h1><p>A good day gets even better when you share it.</p></div><button className="button-lime" onClick={() => setDialog('share-win')}><Plus size={17} /> Share a win</button></div>
-      <div className="community-feed-tabs" role="tablist" aria-label="Community feed"><button type="button" role="tab" aria-selected={feedMode === 'for-you'} className={feedMode === 'for-you' ? 'active' : ''} onClick={() => setFeedMode('for-you')}>For You <span>Balanced discovery</span></button><button type="button" role="tab" aria-selected={feedMode === 'following'} className={feedMode === 'following' ? 'active' : ''} onClick={() => setFeedMode('following')}>Following <span>People you follow</span></button></div>
+      <div className="community-feed-tabs" role="tablist" aria-label="Community feed"><button type="button" role="tab" aria-selected={feedMode === 'for-you'} className={feedMode === 'for-you' ? 'active' : ''} onClick={() => setFeedMode('for-you')}>Explore <span>Study updates</span></button><button type="button" role="tab" aria-selected={feedMode === 'following'} className={feedMode === 'following' ? 'active' : ''} onClick={() => setFeedMode('following')}>Following <span>People you follow</span></button></div>
       <div className="community-layout">
         <div className="feed-column">{posts.map((post) => <article className="feed-card feed-card-interactive" key={post.id} tabIndex={0} aria-label={`Open post by ${post.name} and view comments`} onClick={(event) => { if (event.target.closest('button, input, textarea, form, a, [role="menu"]')) return; openPost(post) }} onKeyDown={(event) => handlePostCardKeyDown(event, post)}>
-          <div className="feed-post-head"><Avatar initials={post.avatar} src={post.avatarUrl} alt={`${post.name}'s profile photo`} tone={post.avatar === 'MC' ? 'purple' : post.avatar === 'AY' ? 'coral' : 'lime'} /><div className="feed-person"><strong>{post.name}</strong><span>{post.handle} <i>·</i> {post.time}</span></div>{post.handle !== profile.username && <button className={`follow-button ${following.includes(post.handle) ? 'is-following' : ''}`} onClick={() => toggleFollow(post.handle)}>{following.includes(post.handle) ? 'Following' : 'Follow'}</button>}</div>
+          <div className="feed-post-head"><a className="community-profile-avatar-link" href={`/profile/${encodeURIComponent(post.handle.replace(/^@/, ''))}`} aria-label={`Open ${post.name}'s study profile`}><Avatar initials={post.avatar} src={post.avatarUrl} alt={`${post.name}'s profile photo`} tone="lime" /></a><div className="feed-person"><a href={`/profile/${encodeURIComponent(post.handle.replace(/^@/, ''))}`}>{post.name}</a><span><a href={`/profile/${encodeURIComponent(post.handle.replace(/^@/, ''))}`}>{post.handle}</a> <i>·</i> {post.time}</span></div>{post.handle !== profile.username && <button className={`follow-button ${following.includes(post.handle) ? 'is-following' : ''}`} onClick={() => toggleFollow(post.handle)}>{following.includes(post.handle) ? 'Following' : 'Follow'}</button>}</div>
           <p className="feed-copy">{post.text}</p>{post.image && <img className="feed-highlight-image" src={post.image} alt={`${post.name}'s session highlight`} onClick={() => openPost(post)} />}
           {post.challenge && <span className="feed-challenge"><Target size={13} /> {post.challenge}</span>}
           <div className="feed-engagement-summary" onClick={() => openPost(post)}><span>{post.likes} {post.likes === 1 ? 'like' : 'likes'}</span><span>{post.comments.length ? `${post.comments.length} comments` : 'Be the first to comment'}</span></div>
@@ -1321,9 +1371,9 @@ export default function App() {
           <form className="comment-form" onSubmit={(event) => { event.stopPropagation(); addComment(event, post) }} onClick={(event) => event.stopPropagation()}><Avatar initials={profile.avatar} src={profile.avatarUrl} alt="Your profile photo" size="small" /><input id={`comment-${post.id}`} value={commentInputs[post.id] || ''} onChange={(event) => setCommentInputs((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a comment…" aria-label={`Comment on ${post.name}'s post`} /><button aria-label="Post comment"><Send size={16} /></button></form>
         </article>)}{posts.length === 0 && <div className="empty-state"><span className="empty-icon"><Users size={22} /></span><h2 className="font-display">{feedMode === 'following' ? 'Your Following feed is quiet' : 'Your community starts here'}</h2><p>{feedMode === 'following' ? 'Follow people or send a follow request to see their updates here.' : 'Share a win or celebrate a session highlight.'}</p></div>}</div>
         <aside className="community-aside">
-          {incomingFollowRequests.length > 0 && <div className="aside-card follow-requests-card"><span className="eyebrow">FOLLOW REQUESTS · {incomingFollowRequests.length}</span>{incomingFollowRequests.map(request => <div className="follow-request-row" key={request.id}><Avatar initials={(request.name || '?').split(/\s+/).map(part => part[0]).join('').slice(0,2).toUpperCase()} src={request.avatarUrl} alt={`${request.name} profile photo`} size="small" /><span><strong>{request.name}</strong><small>{request.handle}</small></span><button type="button" aria-label={`Accept ${request.name}'s follow request`} onClick={() => respondToFollowRequest(request.id, 'accept')}><Check size={15}/></button><button type="button" aria-label={`Decline ${request.name}'s follow request`} onClick={() => respondToFollowRequest(request.id, 'decline')}><X size={15}/></button></div>)}</div>}
-          <div className="aside-card people-search-card"><span className="eyebrow">FIND YOUR PEOPLE</span><form onSubmit={searchCommunityPeople}><input value={peopleSearch} onChange={event => setPeopleSearch(event.target.value)} placeholder="Search username…" aria-label="Search community members"/><button type="submit" aria-label="Search people"><Search size={16}/></button></form>{peopleResults.map(person => <div className="people-result-row" key={person.id}><Avatar initials={(person.name || '?').split(/\s+/).map(part => part[0]).join('').slice(0,2).toUpperCase()} src={person.avatarUrl} alt={`${person.name} profile photo`} size="small"/><span><strong>{person.name}</strong><small>{person.handle} · {person.visibility}</small></span><button type="button" className="follow-button" onClick={() => toggleFollow(person.handle)}>{person.following ? 'Following' : person.requestPending ? 'Requested' : outgoingFollowRequests.some(r => r.handle === person.handle) ? 'Requested' : 'Follow'}</button></div>)}{peopleSearch.trim().length >= 2 && peopleResults.length === 0 && <small className="people-search-empty">No matching members found.</small>}</div>
-          {focusing.length > 0 && <div className="aside-card focus-now-card"><span className="eyebrow">FOCUSING NOW</span>{focusing.map((person) => <div className="focus-person" key={`${person.handle}-${person.endsAt}`}><Avatar initials={person.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()} src={person.avatarUrl} alt={`${person.name}'s profile photo`} size="small" /><span><strong>{person.name}</strong><small>{person.challenge}</small></span><b className="session-countdown">{formatCountdown(Math.max(0, person.endsAt - clockNow))}</b></div>)}</div>}
+          {incomingFollowRequests.length > 0 && <div className="aside-card follow-requests-card"><span className="eyebrow">FOLLOW REQUESTS · {incomingFollowRequests.length}</span>{incomingFollowRequests.map(request => <div className="follow-request-row" key={request.id}><a className="community-profile-avatar-link" href={`/profile/${encodeURIComponent(request.handle.replace(/^@/, ''))}`} aria-label={`Open ${request.name}'s study profile`}><Avatar initials={(request.name || '?').split(/\s+/).map(part => part[0]).join('').slice(0,2).toUpperCase()} src={request.avatarUrl} alt={`${request.name} profile photo`} size="small" /></a><span><strong><a href={`/profile/${encodeURIComponent(request.handle.replace(/^@/, ''))}`}>{request.name}</a></strong><small>{request.handle}</small></span><button type="button" aria-label={`Accept ${request.name}'s follow request`} onClick={() => respondToFollowRequest(request.id, 'accept')}><Check size={15}/></button><button type="button" aria-label={`Decline ${request.name}'s follow request`} onClick={() => respondToFollowRequest(request.id, 'decline')}><X size={15}/></button></div>)}</div>}
+          <div className="aside-card people-search-card"><span className="eyebrow">FIND YOUR PEOPLE</span><form onSubmit={searchCommunityPeople}><input value={peopleSearch} onChange={event => setPeopleSearch(event.target.value)} placeholder="Search username…" aria-label="Search community members"/><button type="submit" aria-label="Search people"><Search size={16}/></button></form>{peopleResults.map(person => <div className="people-result-row" key={person.id}><a className="community-profile-avatar-link" href={`/profile/${encodeURIComponent(person.handle.replace(/^@/, ''))}`} aria-label={`Open ${person.name}'s study profile`}><Avatar initials={(person.name || '?').split(/\s+/).map(part => part[0]).join('').slice(0,2).toUpperCase()} src={person.avatarUrl} alt={`${person.name} profile photo`} size="small"/></a><span><strong><a href={`/profile/${encodeURIComponent(person.handle.replace(/^@/, ''))}`}>{person.name}</a></strong><small>{person.handle} · {person.visibility}</small></span><button type="button" className="follow-button" onClick={() => toggleFollow(person.handle)}>{person.following ? 'Following' : person.requestPending ? 'Requested' : outgoingFollowRequests.some(r => r.handle === person.handle) ? 'Requested' : 'Follow'}</button></div>)}{peopleSearch.trim().length >= 2 && peopleResults.length === 0 && <small className="people-search-empty">No matching members found.</small>}</div>
+          {focusing.length > 0 && <div className="aside-card focus-now-card"><span className="eyebrow">FOCUSING NOW</span>{focusing.map((person) => <div className="focus-person" key={`${person.handle}-${person.endsAt}`}><a className="community-profile-avatar-link" href={`/profile/${encodeURIComponent(person.handle.replace(/^@/, ''))}`} aria-label={`Open ${person.name}'s study profile`}><Avatar initials={person.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()} src={person.avatarUrl} alt={`${person.name}'s profile photo`} size="small" /></a><span><strong><a href={`/profile/${encodeURIComponent(person.handle.replace(/^@/, ''))}`}>{person.name}</a></strong><small>{person.challenge}</small></span><b className="session-countdown">{formatCountdown(Math.max(0, person.endsAt - clockNow))}</b></div>)}</div>}
           <div className="aside-card"><span className="aside-icon"><Heart size={17} /></span><h3 className="font-display">A little encouragement goes a long way</h3><p>Celebrate the effort, not just the outcome. That's how we grow together.</p><button onClick={() => setDialog('share-win')}>Share your progress <ArrowRight size={14} /></button></div>
           <div className="aside-card people-card"><span className="eyebrow">COMMUNITY ACTIVITY</span><div className="avatar-stack">{[...new Map(posts.map((post) => [post.handle, post])).values()].slice(0, 4).map((post) => <Avatar key={post.handle} initials={post.avatar} src={post.avatarUrl} alt={post.name + ' profile photo'} />)}</div><strong>{new Set(posts.map((post) => post.handle)).size} people sharing</strong><span>Unique people in the latest community posts.</span></div>
         </aside>
@@ -1333,14 +1383,14 @@ export default function App() {
         <section className="post-detail-panel" role="dialog" aria-modal="true" aria-label="Post and comments">
           <header className="post-detail-header"><div><span className="eyebrow">COMMUNITY CONVERSATION</span><h2 className="font-display">Post</h2></div><button className="icon-btn" aria-label="Close post" onClick={() => setSelectedPostId(null)}><X size={19} /></button></header>
           <div className="post-detail-scroll">
-            <div className="feed-post-head"><Avatar initials={selectedPost.avatar} src={selectedPost.avatarUrl} alt={`${selectedPost.name}'s profile photo`} /><div className="feed-person"><strong>{selectedPost.name}</strong><span>{selectedPost.handle} · {selectedPost.time}</span></div></div>
+            <div className="feed-post-head"><a className="community-profile-avatar-link" href={`/profile/${encodeURIComponent(selectedPost.handle.replace(/^@/, ''))}`} aria-label={`Open ${selectedPost.name}'s study profile`}><Avatar initials={selectedPost.avatar} src={selectedPost.avatarUrl} alt={`${selectedPost.name}'s profile photo`} /></a><div className="feed-person"><a href={`/profile/${encodeURIComponent(selectedPost.handle.replace(/^@/, ''))}`}>{selectedPost.name}</a><span><a href={`/profile/${encodeURIComponent(selectedPost.handle.replace(/^@/, ''))}`}>{selectedPost.handle}</a> · {selectedPost.time}</span></div></div>
             <p className="post-detail-copy">{selectedPost.text}</p>
             {selectedPost.image && <img className="post-detail-image" src={selectedPost.image} alt={`${selectedPost.name}'s session highlight`} />}
             {selectedPost.challenge && <span className="feed-challenge"><Target size={13} /> {selectedPost.challenge}</span>}
             <div className="post-detail-stats"><span><Heart size={15} fill={selectedPost.liked ? 'currentColor' : 'none'} /> {selectedPost.likes} likes</span><span><MessageCircle size={15} /> {selectedPost.comments.length} comments</span></div>
             <div className="post-detail-actions"><button className={selectedPost.liked ? 'liked' : ''} onClick={() => toggleLike(selectedPost)}><Heart size={19} fill={selectedPost.liked ? 'currentColor' : 'none'} /> {selectedPost.liked ? 'Liked' : 'Like'}</button><span>Join the conversation</span></div>
             <div className="post-detail-comments"><h3>Comments <span>{selectedPost.comments.length}</span></h3>
-              {selectedPost.comments.length ? selectedPost.comments.map((comment, index) => <div className="post-detail-comment" key={`${selectedPost.id}-detail-${index}`}><Avatar initials={comment.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()} src={comment.avatarUrl} alt={`${comment.name}'s profile photo`} size="small" /><p><strong>{comment.name}</strong><span>{comment.body}</span></p></div>) : <div className="post-detail-empty"><MessageCircle size={23} /><strong>No comments yet</strong><span>Start the conversation with a kind comment.</span></div>}
+              {selectedPost.comments.length ? selectedPost.comments.map((comment, index) => <div className="post-detail-comment" key={`${selectedPost.id}-detail-${index}`}><a className="community-profile-avatar-link" href={comment.username ? `/profile/${encodeURIComponent(String(comment.username).replace(/^@/, ''))}` : undefined} aria-label={comment.username ? `Open ${comment.name}'s study profile` : `${comment.name}'s profile`}><Avatar initials={comment.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()} src={comment.avatarUrl} alt={`${comment.name}'s profile photo`} size="small" /></a><p><strong>{comment.username ? <a href={`/profile/${encodeURIComponent(String(comment.username).replace(/^@/, ''))}`}>{comment.name}</a> : comment.name}</strong><span>{comment.body}</span></p></div>) : <div className="post-detail-empty"><MessageCircle size={23} /><strong>No comments yet</strong><span>Start the conversation with a kind comment.</span></div>}
             </div>
           </div>
           <form className="post-detail-composer" onSubmit={(event) => addComment(event, selectedPost)}><Avatar initials={profile.avatar} src={profile.avatarUrl} alt="Your profile photo" size="small" /><input autoComplete="off" value={commentInputs[selectedPost.id] || ''} onChange={(event) => setCommentInputs((current) => ({ ...current, [selectedPost.id]: event.target.value }))} placeholder="Add a comment…" aria-label="Add a comment" /><button type="submit" aria-label="Send comment"><Send size={17} /></button></form>
@@ -1354,7 +1404,7 @@ export default function App() {
       <div className="page-intro-row"><div><span className="eyebrow">REAL PROGRESS, SHARED</span><h1 className="font-display">Community leaderboard</h1><p>See how the community is showing up. Choose weekly or all-time XP.</p></div></div>
       <div className="leaderboard-card">
         <div className="leaderboard-head"><div><h2 className="font-display">Standings</h2><p>Ranked by recorded focus-session XP.</p></div><div className="leader-tabs">{['Weekly', 'All time'].map((tab) => <button className={leaderboardTab === tab ? 'selected' : ''} key={tab} onClick={() => setLeaderboardTab(tab)}>{tab}</button>)}</div></div>
-        <div className="ranking-list">{leaderboardRows.map((person, index) => <div className={`ranking-row ${person.you ? 'ranking-you' : ''}`} key={person.handle}><span className={`rank-number ${index < 3 ? `rank-${index + 1}` : ''}`}>{index + 1}</span><Avatar initials={person.avatar} src={person.avatarUrl} alt={`${person.name}'s profile photo`} /><span className="ranking-person"><strong>{person.name}{person.you && <i>YOU</i>}</strong><small>{person.handle}</small></span><span className="ranking-streak"><Flame size={14} /> {person.streak} days</span><strong className="ranking-xp">{person.xp.toLocaleString()} <small>XP</small></strong></div>)}
+        <div className="ranking-list">{leaderboardRows.map((person, index) => <div className={`ranking-row ${person.you ? 'ranking-you' : ''}`} key={person.handle}><span className={`rank-number ${index < 3 ? `rank-${index + 1}` : ''}`}>{index + 1}</span><a className="community-profile-avatar-link" href={`/profile/${encodeURIComponent(person.handle.replace(/^@/, ''))}`} aria-label={`Open ${person.name}'s study profile`}><Avatar initials={person.avatar} src={person.avatarUrl} alt={`${person.name}'s profile photo`} /></a><span className="ranking-person"><strong><a href={`/profile/${encodeURIComponent(person.handle.replace(/^@/, ''))}`}>{person.name}</a>{person.you && <i>YOU</i>}</strong><small><a href={`/profile/${encodeURIComponent(person.handle.replace(/^@/, ''))}`}>{person.handle}</a></small></span><span className="ranking-streak"><Flame size={14} /> {person.streak} days</span><strong className="ranking-xp">{person.xp.toLocaleString()} <small>XP</small></strong></div>)}
           {leaderboardRows.length === 0 && <div className="empty-inline">No standings are available yet. Complete a focus session to start building your score.</div>}
         </div>
       </div>
@@ -1453,6 +1503,12 @@ export default function App() {
             {profile.visibility === 'public' ? 'Public profile' : 'Private profile'}
           </span>
         </div>
+      </section>
+      <section className="profile-social-summary" aria-label="Following and followers">
+        <div><Users size={17} /><strong>{profileSocial.followerCount}</strong><span>followers</span></div>
+        <div><strong>{profileSocial.followingCount}</strong><span>following</span></div>
+        <div className="profile-social-list"><span>Followers</span><div className="profile-social-people">{profileSocial.followers.map((handle) => <a key={handle} href={`/profile/${encodeURIComponent(handle.replace(/^@/, ''))}`}>{handle}</a>)}</div></div>
+        <div className="profile-social-list"><span>Following</span><div className="profile-social-people">{following.map((handle) => <a key={handle} href={`/profile/${encodeURIComponent(handle.replace(/^@/, ''))}`}>{handle}</a>)}</div></div>
       </section>
 
       {profileLoading && !profileProgress && <div className="profile-loading"><span className="progress-spinner" /> Loading your progress…</div>}
@@ -1567,7 +1623,7 @@ export default function App() {
       </aside>
       <main className="main-shell">
         <header className="topbar"><div className="breadcrumbs"><strong>{pageTitle}</strong></div><div className="topbar-right">{['running', 'paused'].includes(activeSession?.status) && <button className="session-return-button" type="button" onClick={() => setTimerOpen(true)}><Clock3 size={15} /> {activeSession.status === 'paused' ? 'Paused' : formatCountdown(sessionRemainingMs)} <span>Return to timer</span></button>}<button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button><button className="topbar-signin" onClick={handleSignOut}><LogIn size={15} /> Sign out</button></div></header>
-        <div className="page-content"><AnimatePresence mode="wait"><motion.div key={view} className="page-view" initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reducedMotion ? 0 : -5 }} transition={reducedMotion ? { duration: 0 } : { duration: motionDuration.screen }}>{view === 'dashboard' ? renderDashboard() : view === 'challenges' ? renderChallenges() : view === 'community' ? renderCommunity() : view === 'leaderboard' ? renderLeaderboard() : view === 'groups' ? renderGroups() : view === 'study-room' && selectedStudyGroup ? <StudyRoom group={selectedStudyGroup} profile={profile} onBack={() => setView('groups')} notify={notify} /> : view === 'profile' ? renderProfile() : <NotFound onHome={() => setView('dashboard')} />}</motion.div></AnimatePresence></div>
+        <div className="page-content"><AnimatePresence mode="wait"><motion.div key={view} className="page-view" initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reducedMotion ? 0 : -5 }} transition={reducedMotion ? { duration: 0 } : { duration: motionDuration.screen }}>{view === 'dashboard' ? renderDashboard() : view === 'challenges' ? renderChallenges() : view === 'community' ? renderCommunity() : view === 'leaderboard' ? renderLeaderboard() : view === 'groups' ? renderGroups() : view === 'study-room' && selectedStudyGroup ? <StudyRoom group={selectedStudyGroup} profile={profile} onBack={() => setView('groups')} notify={notify} /> : view === 'profile' ? renderProfile() : view === 'public-profile' ? <PublicProfile handle={publicProfileHandle} /> : <NotFound onHome={() => setView('dashboard')} />}</motion.div></AnimatePresence></div>
       </main>
       <nav className="mobile-nav" aria-label="Mobile navigation">{navigation.map(({ id, label, icon: Icon }) => <button key={id} className={view === id ? 'mobile-active' : ''} onClick={() => setView(id)}><Icon size={20} /><span>{label}</span></button>)}<button className={view === 'profile' ? 'mobile-active' : ''} onClick={() => setView('profile')}><Settings2 size={20} /><span>Profile</span></button></nav>
       <Toast toast={toast} onDismiss={() => setToast('')} />

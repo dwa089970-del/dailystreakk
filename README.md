@@ -12,23 +12,28 @@ A responsive habit tracker built with React, Vite, Framer Motion, and Lucide Rea
    - `SUPABASE_URL`: Supabase project URL.
    - `SUPABASE_ANON_KEY`: Supabase publishable/anon key.
    - `SUPABASE_SERVICE_ROLE_KEY`: Supabase secret service-role key. Keep it server-only; never add a `VITE_` prefix or commit its value.
-5. Apply the Neon SQL migrations in this order. In the Neon Console, open **SQL Editor**, paste each file's contents, and run it before moving to the next file:
+5. Apply every Neon SQL migration in filename order. In the Neon Console, open **SQL Editor**, paste each file's contents, and run it before moving to the next file:
    - `db/migrations/001_initial.sql`
    - `db/migrations/002_challenge_duration_up_to_one_year.sql`
    - `db/migrations/002_supabase_auth_sessions_and_community.sql`
-   - `db/migrations/003_groups_and_follows.sql` (adds shared groups and account-to-account following).
-   - `db/migrations/004_persisted_achievements.sql` (stores server-awarded achievements).
-   - `db/migrations/005_public_challenge_catalog.sql` (adds shared starter challenges).
-   - `db/migrations/006_community_safety.sql` (adds post reports and user blocking).
-   - `db/migrations/007_profiles_and_lifetime_progress.sql` (adds profile bio, visibility, avatar URL, and lifetime milestone support).
+   - `db/migrations/003_groups_and_follows.sql`
+   - `db/migrations/004_persisted_achievements.sql`
+   - `db/migrations/005_public_challenge_catalog.sql`
+   - `db/migrations/006_community_safety.sql`
+   - `db/migrations/007_profiles_and_lifetime_progress.sql`
+   - `db/migrations/008_community_v1.sql`
+   - `db/migrations/009_login_activity.sql`
+   - `db/migrations/013_focus_session_pause_resume.sql`
+   - `db/migrations/014_follow_requests.sql`
+   - `db/migrations/016_study_groups_room.sql`
 
-Neon Auth does not provide the simple manual user-creation workflow needed here, so Supabase Auth handles login, logout, and password changes. Passwords are checked by Supabase, not by this app or Neon.
+The similarly numbered `002_*.sql` files are separate migrations; apply both in the order shown. Run each migration once per database, not as part of every deployment. Neon Auth does not provide the simple manual user-creation workflow needed here, so Supabase Auth handles login, logout, and password changes. Passwords are checked by Supabase, not by this app or Neon.
 
 ## Deploy on Vercel
 
 1. Push the updated project files to the GitHub branch you want Vercel to deploy.
 2. Sign in at **vercel.com**. Click **Add New → Project**, find `dailystreak` under your GitHub account, and click **Import**.
-3. Keep the detected framework/build settings. Vercel uses `npm run build` and the `dist` output folder from `vercel.json`. The API uses six Vercel function entrypoints: five small dedicated auth/health wrappers plus the catch-all `api/[...path].js`. Feature handlers—including groups and follows—live under `server/routes/` and are dispatched by the catch-all rather than deployed as separate functions. Keep the total at or below the Hobby plan's 12-function limit; do not add a new `api/` file for each feature.
+3. Keep the detected framework/build settings. Vercel uses `npm run build` and the `dist` output folder from `vercel.json`. The API deploys as one Vercel function, `api/[...path].js`. It dispatches routes through `server/api-router.js`; feature handlers—including auth, groups, room presence, profiles, follows, and sessions—live under `server/routes/` and do not become separate functions. Keep API entrypoints consolidated; do not add one `api/` file per feature.
 4. On the project setup page, expand **Environment Variables**. Add each name and value below without quotation marks. Select **Production**, **Preview**, and **Development** for each variable:
    - `DATABASE_URL` — paste the pooled Neon connection string from Neon **Connect**. This is the Neon string you asked about.
    - `SUPABASE_URL` — paste the Supabase project's URL.
@@ -49,7 +54,7 @@ cp .env.example .env
 # Fill in the four values above.
 ```
 
-The API uses Vercel serverless functions. Use `vercel dev` for local end-to-end testing; `npm run dev` starts only the Vite frontend and does not serve `/api` routes.
+The API uses one Vercel catch-all serverless function. Use `vercel dev` for local end-to-end testing; `npm run dev` starts only the Vite frontend and does not serve `/api` routes. Public study profiles use `/profile/:username` and remain addressable after refresh.
 
 ## Features
 

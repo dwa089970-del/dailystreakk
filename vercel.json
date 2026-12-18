@@ -2,22 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/[...path].js": {
+      "maxDuration": 10
+    }
+  },
   "rewrites": [
     {
-      "source": "/api/auth/:path*",
-      "destination": "/api/auth?__route=:path*"
-    },
-    {
-      "source": "/api/challenges/:path*",
-      "destination": "/api/challenges?__route=:path*"
-    },
-    {
-      "source": "/api/community/:path*",
-      "destination": "/api/community?__route=:path*"
-    },
-    {
-      "source": "/api/sessions/:path*",
-      "destination": "/api/sessions?__route=:path*"
+      "source": "/profile/:handle",
+      "destination": "/"
     }
   ]
 }

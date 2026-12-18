@@ -4761,6 +4761,7 @@ body { color: var(--ink); }
 .study-post{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-top:1px solid var(--border)}
 .study-post-avatar{width:36px;height:36px;display:grid;place-items:center;flex:none;overflow:hidden;border-radius:50%;background:#254431;color:#b9e7c5;font-size:11px;font-weight:750}
 .study-post-avatar img{width:100%;height:100%;object-fit:cover}
+.study-post-avatar-link{flex:none;border-radius:50%;text-decoration:none}
 .study-post-content{min-width:0;flex:1}
 .study-post-byline{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .study-post-byline strong{color:var(--text);font-size:12px}
@@ -4793,6 +4794,124 @@ body { color: var(--ink); }
 .group-invite-code{display:flex;align-items:center;gap:9px;margin-top:9px;color:var(--text-muted);font-size:10px}
 .group-invite-code strong{padding:5px 8px;border:1px dashed #36b86b;border-radius:6px;color:#43c97a;font-size:11px;letter-spacing:.1em}
 .group-join:disabled{opacity:.45;cursor:not-allowed}
+
+/* Community and public study profiles use solid, low-noise surfaces. */
+.community-feed-tabs { border-radius: 9px; background: var(--surface, #fffefa); }
+.community-feed-tabs button { border-radius: 6px; }
+.community-feed-tabs button.active { color: #284b25; background: #e7f2d6; box-shadow: none; }
+.feed-card { border-radius: 12px; box-shadow: none; }
+.feed-card-interactive:hover { border-color: #b7ce98; box-shadow: 0 5px 16px rgba(34, 57, 28, .06); }
+.feed-post-head { gap: 12px; }
+.feed-person a { width: fit-content; color: var(--ink); text-decoration: none; }
+.feed-person a:hover { color: #53772e; text-decoration: underline; text-underline-offset: 3px; }
+.feed-person > a:first-child { font-size: 12px; font-weight: 750; }
+.feed-person span a { color: var(--muted); font-size: 10px; }
+.follow-request-row strong a,.focus-person strong a,.ranking-person strong a,.ranking-person small a,.study-post-byline strong a,.post-detail-comment strong a { color: inherit; text-decoration: none; }
+.follow-request-row strong a:hover,.focus-person strong a:hover,.ranking-person a:hover,.study-post-byline strong a:hover,.post-detail-comment strong a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.community-profile-avatar-link { display: inline-flex; flex: 0 0 auto; border-radius: 12px; text-decoration: none; }
+.community-profile-avatar-link:focus-visible { outline: 3px solid #6b8f22; outline-offset: 3px; }
+.feed-copy { font-size: 13px; }
+.feed-actions { gap: 22px; }
+.feed-actions button { min-height: 34px; font-size: 10px; }
+.community-aside { gap: 14px; }
+.aside-card { border-color: var(--border); border-radius: 12px; background: var(--surface, #fffefa); box-shadow: none; }
+.aside-icon { color: #527b35; background: #e9f2dc; }
+.aside-card p { color: var(--muted); font-size: 11px; }
+.people-result-row strong a { color: var(--ink); text-decoration: none; }
+.people-result-row strong a:hover { text-decoration: underline; }
+.profile-social-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin: -5px 0 22px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface, #fffefa); }
+.profile-social-summary > div:not(.profile-social-people) { display: inline-flex; align-items: baseline; gap: 5px; color: var(--muted); font-size: 11px; }
+.profile-social-summary > div > svg { align-self: center; color: #628a39; }
+.profile-social-summary > div strong { color: var(--ink); font-size: 14px; }
+.profile-social-list { display: grid; gap: 6px; min-width: 0; }
+.profile-social-list > span { color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; }
+.profile-social-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.profile-social-people a { padding: 5px 8px; border-radius: 6px; background: #eef4e6; color: #476b30; font-size: 10px; text-decoration: none; }
+.profile-social-people a:hover { background: #e2edcf; }
+.public-profile-page { max-width: 930px; margin: 0 auto; color: var(--ink); }
+.public-profile-back { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; text-decoration: none; }
+.public-profile-back:hover { color: #567b31; }
+.public-profile-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 25px 0 22px; padding: 24px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface, #fffefa); }
+.public-profile-identity { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.public-profile-avatar,.public-profile-person-avatar { display: grid; flex: 0 0 auto; place-items: center; overflow: hidden; color: #355522; background: #e5efd8; font-weight: 800; }
+.public-profile-avatar { width: 82px; height: 82px; border-radius: 16px; font-size: 22px; }
+.public-profile-avatar img,.public-profile-person-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.public-profile-identity h1 { margin: 5px 0; font: 800 clamp(24px, 4vw, 34px)/1.1 'Manrope', sans-serif; letter-spacing: -.05em; }
+.public-profile-identity p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.public-profile-actions { display: grid; justify-items: end; gap: 10px; flex: 0 0 auto; }
+.public-profile-actions .button-outline { min-height: 38px; padding: 0 16px; }
+.public-profile-actions .is-following { color: #536147; background: #edf2e8; }
+.public-profile-privacy { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 10px; }
+.public-profile-privacy.is-public { color: #527a32; }
+.public-profile-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.public-profile-stats article { display: grid; gap: 6px; padding: 16px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface, #fffefa); }
+.public-profile-stats article > span { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.public-profile-stats article strong { font: 800 21px 'Manrope', sans-serif; letter-spacing: -.04em; }
+.public-profile-stats article small { color: var(--muted); font-size: 10px; }
+.public-profile-section,.public-profile-people { margin-top: 15px; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface, #fffefa); }
+.public-profile-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.public-profile-section-heading h2,.public-profile-people h2 { margin: 5px 0 0; font: 750 17px 'Manrope', sans-serif; letter-spacing: -.03em; }
+.public-profile-section-heading > span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 10px; }
+.public-profile-activity { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin-top: 17px; }
+.public-profile-activity span { aspect-ratio: 1; border-radius: 3px; background: #eff0e9; }
+.public-profile-activity .activity-level-1 { background: #cde4b5; }.public-profile-activity .activity-level-2 { background: #9ac76e; }.public-profile-activity .activity-level-3 { background: #6ea44b; }.public-profile-activity .activity-level-4 { background: #417d35; }
+.public-profile-achievements { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.public-profile-achievements span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid #dfe8d4; border-radius: 7px; color: #476b30; background: #f2f6ec; font-size: 10px; text-transform: capitalize; }
+.public-profile-muted,.public-profile-people > p { color: var(--muted); font-size: 11px; }
+.public-profile-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.public-profile-people h2 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 11px; }
+.public-profile-people h2 span { color: var(--muted); font: 600 11px 'DM Sans', sans-serif; }
+.public-profile-people > div { display: grid; gap: 7px; }
+.public-profile-people > div > a { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px; border-radius: 7px; color: var(--ink); text-decoration: none; }
+.public-profile-people > div > a:hover { background: #f2f5ee; }
+.public-profile-person-avatar { width: 32px; height: 32px; border-radius: 9px; font-size: 9px; }
+.public-profile-people > div > a > span:last-child { display: grid; min-width: 0; gap: 3px; }
+.public-profile-people strong { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.public-profile-people small { color: var(--muted); font-size: 9px; }
+.public-profile-private,.public-profile-state { display: grid; justify-items: center; gap: 9px; padding: 48px 20px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface, #fffefa); text-align: center; }
+.public-profile-private h2 { margin: 4px 0 0; font: 750 19px 'Manrope', sans-serif; }
+.public-profile-private p,.public-profile-state p { max-width: 390px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.public-profile-private svg { color: #678a46; }
+.public-profile-state a { color: #527a32; font-size: 12px; }
+.public-profile-error { padding: 10px 12px; border: 1px solid #efd6cf; border-radius: 8px; color: #8c4436; background: #fff6f2; font-size: 11px; }
+.public-profile-return { display: flex; align-items: center; justify-content: space-between; margin: 14px 0; padding: 14px 16px; border: 1px solid #d8e6cb; border-radius: 10px; color: #42652c; background: #f1f6ea; font-size: 11px; font-weight: 700; text-decoration: none; }
+.focus-music { width: min(440px, 100%); margin-top: 22px; padding: 14px; border: 1px solid #39483a; border-radius: 11px; background: #1d251e; text-align: left; }
+.focus-music-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.focus-music-heading > div { display: grid; gap: 4px; }
+.focus-music-heading .eyebrow { color: #a7ba9b; }
+.focus-music-heading strong { color: #f1f5ee; font-size: 12px; }
+.focus-music .text-button { color: #b7d59b; font-size: 10px; }
+.focus-music form { display: grid; gap: 6px; margin-top: 12px; }
+.focus-music form label { color: #c0c9bd; font-size: 10px; }
+.focus-music form > div { display: flex; gap: 6px; }
+.focus-music input { min-width: 0; flex: 1; padding: 9px; border: 1px solid #465447; border-radius: 7px; color: #fff; background: #141a15; font-size: 11px; }
+.focus-music form button { padding: 0 12px; border: 0; border-radius: 7px; color: #1b2c14; background: #a8d87c; font-size: 10px; font-weight: 750; cursor: pointer; }
+.focus-music form p { margin: 0; color: #ffb7a9; font-size: 10px; }
+.focus-music iframe { display: block; width: 100%; height: 152px; margin-top: 12px; border: 0; border-radius: 8px; background: #111; }
+.focus-music-saved { display: block; margin-top: 9px; color: #a7ba9b; font-size: 10px; }
+.focus-music-saved a { color: #d2e8bb; }
+.topbar,.mobile-nav { background: var(--canvas); backdrop-filter: none; }
+.dialog-scrim,.post-detail-backdrop { backdrop-filter: none; }
+@media(max-width:700px) {
+  .public-profile-header { align-items: flex-start; flex-direction: column; padding: 17px; }
+  .public-profile-actions { width: 100%; justify-items: start; }
+  .public-profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-profile-lists { grid-template-columns: 1fr; gap: 0; }
+  .public-profile-section-heading { align-items: flex-start; flex-direction: column; }
+}
+@media(max-width:420px) {
+  .public-profile-identity { align-items: flex-start; gap: 12px; }
+  .public-profile-avatar { width: 60px; height: 60px; border-radius: 13px; }
+  .public-profile-stats article { padding: 12px; }
+  .public-profile-stats article strong { font-size: 18px; }
+  .public-profile-activity { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+}
+:root[data-theme="dark"] .public-profile-activity span { background: #283329; }
+:root[data-theme="dark"] .public-profile-activity .activity-level-1 { background: #244b2c; }
+:root[data-theme="dark"] .public-profile-activity .activity-level-2 { background: #2f7040; }
+:root[data-theme="dark"] .public-profile-activity .activity-level-3 { background: #3e9650; }
+:root[data-theme="dark"] .public-profile-activity .activity-level-4 { background: #58b766; }
+:root[data-theme="dark"] .public-profile-people > div > a:hover { background: #252e25; }
 @media(max-width:560px){.study-invite-form{align-items:flex-start;flex-direction:column}.study-invite-form>div{width:100%}.study-invite-form input{flex:1;width:auto}}
 
 .study-member-online .study-status-dot{display:none}

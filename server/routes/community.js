@@ -56,7 +56,7 @@ export default async function handler(req, res) {
             (SELECT count(*)::integer FROM post_likes l WHERE l.post_id = p.id) AS likes,
             EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id = p.id AND l.user_id = ${user.id}) AS liked,
             COALESCE((
-              SELECT jsonb_agg(jsonb_build_object('name', cu.name, 'avatarUrl', cu.avatar_url, 'body', c.body) ORDER BY c.created_at)
+              SELECT jsonb_agg(jsonb_build_object('name', cu.name, 'username', cu.username, 'avatarUrl', cu.avatar_url, 'body', c.body) ORDER BY c.created_at)
               FROM post_comments c JOIN app_users cu ON cu.id = c.user_id
               WHERE c.post_id = p.id
                 AND (cu.profile_visibility = 'public' OR cu.id = ${user.id}

@@ -36,7 +36,7 @@ export default function StudyRoom({ group, profile, onBack, notify }) {
   useEffect(() => {
     setLoading(true)
     refresh()
-    const poll = window.setInterval(() => refresh(true), 5000)
+    const poll = window.setInterval(() => refresh(true), 10000)
     const heartbeat = () => apiRequest('/api/groups/room', { method: 'POST', body: { action: 'heartbeat', groupId: group.id } }).catch(() => {})
     heartbeat()
     const presence = window.setInterval(heartbeat, 20000)
@@ -96,10 +96,16 @@ export default function StudyRoom({ group, profile, onBack, notify }) {
               const remaining = status === 'active' ? Math.max(0, Number(person.remainingSeconds) - Math.floor((now - (room?.loadedAt || now)) / 1000)) : Number(person.remainingSeconds || 0)
               return <article className={`study-member-card study-member-${status}`} key={person.id}>
                 <div className="study-member-avatar-wrap">
-                  {person.avatarUrl ? <img className="study-member-avatar" src={person.avatarUrl} alt={person.name}/> : <span className="study-member-avatar study-member-initials">{initials(person.name)}</span>}
+                  {person.username && person.id !== profile?.id
+                    ? <a href={`/profile/${encodeURIComponent(String(person.username).replace(/^@/, ''))}`} aria-label={`Open ${person.name}'s study profile`}>
+                        {person.avatarUrl ? <img className="study-member-avatar" src={person.avatarUrl} alt={person.name}/> : <span className="study-member-avatar study-member-initials">{initials(person.name)}</span>}
+                      </a>
+                    : person.avatarUrl ? <img className="study-member-avatar" src={person.avatarUrl} alt={person.name}/> : <span className="study-member-avatar study-member-initials">{initials(person.name)}</span>}
                   <i className="study-status-dot" aria-label={status}/>
                 </div>
-                <strong className="study-member-name">{person.name}{person.id === profile?.id ? ' · You' : ''}</strong>
+                <strong className="study-member-name">{person.username && person.id !== profile?.id
+                  ? <a href={`/profile/${encodeURIComponent(String(person.username).replace(/^@/, ''))}`}>{person.name}</a>
+                  : person.name}{person.id === profile?.id ? ' · You' : ''}</strong>
                 <span className="study-member-state">{status === 'active' ? 'Focusing' : status === 'paused' ? 'On break' : status === 'finished' ? 'Finished' : status === 'offline' ? 'Offline' : 'Online'}</span>
                 {status === 'active' && <strong className="study-member-countdown" aria-label={`${countdown(remaining)} remaining`}>{countdown(remaining)} left</strong>}
                 {status === 'paused' && <span className="study-member-session-note">Taking a break</span>}
@@ -118,14 +124,14 @@ export default function StudyRoom({ group, profile, onBack, notify }) {
               const meta = postMeta[post.type] || postMeta.update
               const Icon = meta.Icon
               return <article className="study-post" key={post.id}>
-                <span className="study-post-avatar">{post.avatarUrl ? <img src={post.avatarUrl} alt=""/> : initials(post.name)}</span>
-                <div className="study-post-content"><div className="study-post-byline"><strong>{post.name}</strong><span>{meta.label}</span><time>{new Date(post.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time></div><p>{post.body}</p></div>
+                <a className="study-post-avatar-link" href={`/profile/${encodeURIComponent(String(post.username || '').replace(/^@/, ''))}`} aria-label={`Open ${post.name}'s study profile`}><span className="study-post-avatar">{post.avatarUrl ? <img src={post.avatarUrl} alt=""/> : initials(post.name)}</span></a>
+                <div className="study-post-content"><div className="study-post-byline"><strong><a href={`/profile/${encodeURIComponent(String(post.username || '').replace(/^@/, ''))}`}>{post.name}</a></strong><span>{meta.label}</span><time>{new Date(post.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time></div><p>{post.body}</p></div>
                 <Icon className="study-post-type-icon" size={16}/>
               </article>
             }) : <div className="study-discussion-empty"><MessageCircle size={22}/><strong>Start the conversation</strong><span>Ask a question, share a note, or post a small study update.</span></div>}
           </div>
           <form className="study-composer" onSubmit={sendPost}>
-            <select aria-label="Message type" value={postType} onChange={event => setPostType(event.target.value)}><option value="update">Update</option><option value="question">Question</option><option value="note">Note</option></select>
+            <select aria-label="Message type" value={postType} onChange={event => setPostType(event.target.value)}><option value="update">Update or encouragement</option><option value="question">Question</option><option value="note">Note</option></select>
             <input value={message} onChange={event => setMessage(event.target.value)} maxLength={500} placeholder="Share something study-related…" aria-label="Write a group message"/>
             <button type="submit" disabled={!message.trim() || sending} aria-label="Send message"><Send size={17}/></button>
           </form>

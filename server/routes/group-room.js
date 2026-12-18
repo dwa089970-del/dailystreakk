@@ -31,7 +31,9 @@ export default async function handler(req, res) {
       const members = await sql`
         SELECT u.id, u.name, u.username, u.avatar_url AS "avatarUrl", gm.role,
           CASE
-            WHEN fs.status IN ('active', 'paused') THEN fs.status
+            WHEN fs.status = 'active' AND fs.ends_at > now() THEN 'active'
+            WHEN fs.status = 'active' THEN 'finished'
+            WHEN fs.status = 'paused' THEN 'paused'
             WHEN recent.status = 'completed' THEN 'finished'
             WHEN presence.last_seen_at > now() - interval '60 seconds' THEN 'online'
             ELSE 'offline'
